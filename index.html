@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Pickurdrink — 今天喝点什么</title>
+    <meta name="description" content="深夜微醺 3D 盲盒选酒：250 款全球啤酒 + 我的私人酒柜，点击随机开瓶庆祝。" />
+    <meta property="og:title" content="Pickurdrink — 今天喝点什么" />
+    <meta property="og:description" content="深夜微醺 3D 交互选酒，点一下随机开瓶，也可以录入你家里的酒只抽自家酒柜。" />
+    <meta property="og:type" content="website" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0d12'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%23d9b574' stroke-width='2.5' opacity='0.45'/%3E%3Cpath d='M27 14h10v6l5 8v20a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V28l5-8v-6z' fill='%23d9b574'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="canvas-container"></div>
+
+    <!-- Subtle top bar -->
+    <header class="top-hud">
+      <div class="brand-mark">
+        <span class="dot"></span>
+        <span class="brand-title">PICKURDRINK</span>
+        <span id="brand-sub" class="brand-sub">LATE NIGHT BAR · 18 BEERS</span>
+      </div>
+      <div class="hud-actions">
+        <button id="cellar-open-btn" class="pill-btn" title="管理家里有的酒与酒库">
+          <span class="pill-dot" id="cellar-mode-dot"></span>
+          <span id="cellar-btn-label">我的酒柜</span>
+        </button>
+        <button id="sound-toggle" class="icon-btn" aria-label="音效开关" title="音效开关">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Editorial film card shown on reveal -->
+    <aside id="drink-card" class="drink-card" aria-live="polite">
+      <div class="card-meta">
+        <span id="card-time" class="card-time">23:40 · 今夜微醺</span>
+        <span id="card-category" class="card-category">LAGER · 5.0% VOL</span>
+      </div>
+      <h1 id="card-name" class="card-name">Asahi Super Dry</h1>
+      <div id="card-cn-name" class="card-cn-name">朝日超爽生啤</div>
+      <p id="card-quote" class="card-quote">冰镇到起雾的辛口，今晚的烦恼先泡在第一口泡沫里。</p>
+      <div class="card-hint">左右拖拽可轻转端详瓶身</div>
+    </aside>
+
+    <!-- Bottom interactive controls -->
+    <footer class="bottom-hud">
+      <div id="idle-controls" class="control-group vertical active">
+        <div id="mode-banner" class="mode-banner hidden"></div>
+        <button id="pick-btn" class="primary-btn">
+          <span class="btn-glow"></span>
+          <span class="btn-label">今天喝点什么</span>
+        </button>
+      </div>
+
+      <div id="spinning-hint" class="control-group">
+        <div class="status-pill">
+          <span class="pulse-dot"></span>
+          <span id="status-text">正在冰镇盲选今晚的酒…</span>
+        </div>
+      </div>
+
+      <div id="revealed-controls" class="control-group">
+        <button id="again-btn" class="primary-btn compact">
+          <span class="btn-glow"></span>
+          <span class="btn-label">再选一瓶</span>
+        </button>
+        <button id="back-btn" class="secondary-btn">回到桌面</button>
+      </div>
+    </footer>
+
+    <!-- Slide-over Home Cellar & Beer Database Drawer -->
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+    <section id="cellar-drawer" class="cellar-drawer" aria-label="我的酒柜管理">
+      <div class="drawer-header">
+        <div>
+          <h2 class="drawer-title">我的酒柜 · 家里有的酒</h2>
+          <p class="drawer-subtitle">不限酒类，添加你家里的酒；开启酒柜模式后只随机你家有的酒</p>
+        </div>
+        <button id="drawer-close-btn" class="icon-btn small" aria-label="关闭">✕</button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mode-switch">
+        <button id="mode-all-btn" class="mode-tab active" data-mode="all">
+          全部酒库 <span id="tab-all-count" class="tab-badge">18</span>
+        </button>
+        <button id="mode-cellar-btn" class="mode-tab" data-mode="cellar">
+          只抽我的酒柜 <span id="tab-cellar-count" class="tab-badge">0</span>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Simplified 3-Field Home Drink Form (Auto-syncs with 100-drink DB!) -->
+        <form id="add-drink-form" class="drawer-card">
+          <div class="section-label">录入家里有的酒（只需 3 项，酒库已有自动同步）</div>
+          <div class="field-row">
+            <input
+              id="input-drink-name"
+              type="text"
+              class="text-input"
+              placeholder="1. 输入酒名，如：朝日 / 科罗娜 / 乌苏 / 梅见 / 茅台…"
+              autocomplete="off"
+              required
+            />
+          </div>
+
+          <!-- Real-time DB auto-match banner -->
+          <div id="db-match-box" class="match-box hidden"></div>
+
+          <div class="section-mini-label">2. 酒的种类</div>
+          <div id="type-chips" class="chip-grid"></div>
+
+          <div class="section-mini-label">3. 瓶装类型</div>
+          <div id="packaging-chips" class="chip-grid"></div>
+
+          <button type="submit" class="submit-btn">+ 加入我的酒柜</button>
+        </form>
+
+        <!-- User's Home Cellar List -->
+        <div class="drawer-section">
+          <div class="section-header">
+            <span class="section-label">我家的酒柜清单</span>
+            <span id="cellar-list-summary" class="section-meta">0 瓶</span>
+          </div>
+          <div id="cellar-list" class="drink-list"></div>
+        </div>
+
+        <!-- Quick-Add from Built-in Drink Database with Search & Taste Filter -->
+        <div class="drawer-section">
+          <div class="section-header">
+            <span class="section-label">从酒库一键放入我家酒柜</span>
+            <span id="catalog-list-summary" class="section-meta">100 款</span>
+          </div>
+          <div class="field-row" style="margin-bottom: 8px;">
+            <input
+              id="catalog-search-input"
+              type="text"
+              class="text-input"
+              placeholder="搜索酒名 / 英文品牌 / 风格（共 100 款）…"
+            />
+          </div>
+          <div id="catalog-taste-filter" class="chip-grid filter-bar"></div>
+          <div id="catalog-quick-list" class="quick-grid"></div>
+        </div>
+      </div>
+
+      <!-- Footer: Database Export / Import -->
+      <div class="drawer-footer">
+        <button id="export-db-btn" class="ghost-btn" title="导出完整酒库 JSON 自行添加">导出酒库 JSON</button>
+        <button id="export-cellar-btn" class="ghost-btn" title="导出你的家庭酒柜 JSON 备份">导出酒柜 JSON</button>
+        <label class="ghost-btn file-label" title="导入你编辑好的 JSON 到酒库">
+          导入 JSON
+          <input id="import-json-input" type="file" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </section>
+
+    <!-- Toast feedback -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
