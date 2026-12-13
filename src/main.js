@@ -11,9 +11,7 @@ import {
   setMode,
   addDrinkToHomeCellar,
   removeDrinkFromHomeCellar,
-  isInHomeCellar,
-  importDrinksFromJson,
-  downloadDatabaseJson
+  isInHomeCellar
 } from './drinks/drinkCatalog.js';
 import { createBarTableTextures } from './drinks/textures.js';
 import {
@@ -339,9 +337,6 @@ const catalogSearchInput = document.getElementById('catalog-search-input');
 const catalogTasteFilterEl = document.getElementById('catalog-taste-filter');
 const catalogQuickListEl = document.getElementById('catalog-quick-list');
 const catalogListSummary = document.getElementById('catalog-list-summary');
-const exportDbBtn = document.getElementById('export-db-btn');
-const exportCellarBtn = document.getElementById('export-cellar-btn');
-const importJsonInput = document.getElementById('import-json-input');
 const toastEl = document.getElementById('toast');
 
 let toastTimer = null;
@@ -665,41 +660,6 @@ addDrinkForm.addEventListener('submit', (e) => {
       ? `已收录「${added.cnName}」${syncTag}，并自动切换为酒柜模式！`
       : `已收录「${added.cnName}」${syncTag}`
   );
-});
-
-exportDbBtn.addEventListener('click', () => {
-  downloadDatabaseJson('catalog');
-  showToast('已导出完整酒库 JSON（pickurdrink-drinks-db.json）');
-});
-
-exportCellarBtn.addEventListener('click', () => {
-  if (getHomeCellarDrinks().length === 0) {
-    showToast('你的酒柜目前是空的，先添加几瓶酒再导出吧');
-    return;
-  }
-  downloadDatabaseJson('cellar');
-  showToast('已导出家庭酒柜 JSON（my-home-bar-drinks.json）');
-});
-
-importJsonInput.addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  try {
-    const text = await file.text();
-    const target = getMode() === 'cellar' ? 'cellar' : 'catalog';
-    const addedCount = importDrinksFromJson(text, target);
-    syncCellarUI();
-    rebuildTableBottles();
-    showToast(
-      addedCount > 0
-        ? `成功导入 ${addedCount} 款酒到${target === 'cellar' ? '「我的酒柜」' : '「啤酒库」'}！`
-        : '文件已解析，但没有发现新的酒款（ID 可能重复）'
-    );
-  } catch (err) {
-    showToast(`导入失败：${err.message}`);
-  } finally {
-    importJsonInput.value = '';
-  }
 });
 
 // ============================================================
