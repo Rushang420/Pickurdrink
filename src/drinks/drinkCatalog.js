@@ -70,6 +70,13 @@ export const TASTE_OPTIONS = [
     defaultPrimary: '#6e1d36',
     defaultAccent: '#e8c47a',
     quote: '入口绵柔顺喉、余韵悠长，慢慢抿不需要赶时间。'
+  },
+  {
+    key: '酱香绵柔',
+    label: '酱香绵柔',
+    defaultPrimary: '#f2ece0',
+    defaultAccent: '#e0b34c',
+    quote: '酱香幽雅、空杯留香，小酌一口，今晚的余韵很长。'
   }
 ];
 

@@ -182,6 +182,27 @@ function computeSlotsForCount(count) {
   return FULL_TABLE_SLOTS.slice(0, Math.min(count, FULL_TABLE_SLOTS.length));
 }
 
+const TABLE_SHOWCASE_IDS = [
+  'asahi',
+  'jackdaniels',
+  'penfolds389',
+  'moutaifeitian',
+  'heineken',
+  'johnniewalkerblack',
+  'corona',
+  'lafiterothschild',
+  'wuliangye',
+  'kronenbourg1664',
+  'macallan12',
+  'fenjiuqinghua20',
+  'budweiser',
+  'hibiki',
+  'opusone',
+  'yanghem6',
+  'guinness',
+  'guojiao1573'
+];
+
 function rebuildTableBottles() {
   // Remove previous models cleanly
   while (tableBottlesGroup.children.length > 0) {
@@ -192,7 +213,19 @@ function rebuildTableBottles() {
   const activePool = getActiveDrinkPool();
   if (activePool.length === 0) return;
 
-  const displayDrinks = activePool.slice(0, FULL_TABLE_SLOTS.length);
+  let displayDrinks;
+  if (getMode() === 'all') {
+    // Showcase a curated diverse mix of beers, whiskeys, red wines & baijiu on the initial 45° table!
+    const byId = new Map(activePool.map((d) => [d.id, d]));
+    const picked = TABLE_SHOWCASE_IDS.map((id) => byId.get(id)).filter(Boolean);
+    for (const d of activePool) {
+      if (picked.length >= FULL_TABLE_SLOTS.length) break;
+      if (!picked.some((p) => p.id === d.id)) picked.push(d);
+    }
+    displayDrinks = picked;
+  } else {
+    displayDrinks = activePool.slice(0, FULL_TABLE_SLOTS.length);
+  }
   const slots = computeSlotsForCount(displayDrinks.length);
 
   displayDrinks.forEach((drink, idx) => {
@@ -381,11 +414,19 @@ function updateLiveDatabaseMatch() {
   }
   const activeMatch = matches.find((m) => m.id === selectedMatchedDbId) || matches[0];
 
-  // Sync packaging selector automatically to matched DB drink
+  // Sync drink type & packaging selectors automatically to matched DB drink
   const matchedPkgKey = packagingKeyFromContainer(activeMatch.containerType);
   const pkgOpt = PACKAGING_OPTIONS.find((p) => p.key === matchedPkgKey);
   if (pkgOpt) {
-    selectedTypeOpt = HOME_TYPE_OPTIONS[0]; // DB is beer library
+    const inferredTypeKey =
+      activeMatch.containerType === 'wine-bottle'
+        ? 'wine'
+        : activeMatch.containerType === 'whiskey-bottle'
+          ? 'whiskey'
+          : activeMatch.containerType === 'vodka-bottle'
+            ? 'baijiu'
+            : 'beer';
+    selectedTypeOpt = HOME_TYPE_OPTIONS.find((t) => t.key === inferredTypeKey) || HOME_TYPE_OPTIONS[0];
     selectedPackagingOpt = pkgOpt;
     renderFormSelectors();
   }

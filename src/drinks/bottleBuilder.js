@@ -769,17 +769,21 @@ function buildSpiritsBottle(drink) {
     new THREE.Vector2(0.135, totalH - 0.02)
   ];
 
-  const isOpaqueCeramic = drink.primaryColor === '#f2ece0';
+  // Ceramic/porcelain baijiu bottles (Moutai ivory, Moutai 1935 crimson, Qinghua Lang navy, Xijiu teal, Gujing obsidian)
+  const clearGlassSet = new Set(['#eaf4ff', '#f2f6fa', '#f0f5fa', '#edf5fa', '#eef4fa', '#e6f2fc', '#e8eff7', '#f5f7fa']);
+  const isOpaqueCeramic = Boolean(
+    drink.glassColor && !clearGlassSet.has(drink.glassColor.toLowerCase())
+  );
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(isOpaqueCeramic ? '#f2ece0' : drink.glassColor || '#eaf4ff'),
+    color: new THREE.Color(isOpaqueCeramic ? drink.glassColor : drink.glassColor || '#eaf4ff'),
     metalness: 0.06,
-    roughness: isOpaqueCeramic ? 0.22 : 0.06,
+    roughness: isOpaqueCeramic ? 0.18 : 0.06,
     transparent: !isOpaqueCeramic,
     opacity: isOpaqueCeramic ? 1.0 : 0.45,
     clearcoat: 1.0,
     clearcoatRoughness: 0.05,
     bumpMap: baseTex.condensation.bumpMap,
-    bumpScale: 0.004,
+    bumpScale: isOpaqueCeramic ? 0.0015 : 0.004,
     depthWrite: isOpaqueCeramic
   });
 
